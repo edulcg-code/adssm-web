@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ADSS Miajadas</title><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#0D3550"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ADSSM">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0D3550;color:#fff;font:16px/1.45 system-ui,sans-serif;padding:24px}
+main{width:100%;max-width:380px;text-align:center}img{width:110px;height:110px;border-radius:24px;background:#fff}h1{margin:14px 0 4px;font-size:28px}p{margin:6px 0;opacity:.9}
+form{margin-top:18px;text-align:left;display:grid;gap:12px}label{font-weight:600}input[type=password]{width:100%;font-size:18px;padding:12px;border-radius:10px;border:0;margin-top:6px}
+.r{display:flex;gap:8px;align-items:center;font-weight:400}.r input{width:22px;height:22px}button{font:700 18px system-ui;padding:13px;border-radius:12px;border:0;background:#D93A2B;color:#fff}
+#m{min-height:3em}</style></head><body><main><img src="icono-192.png" alt=""><h1>ADSS Miajadas</h1><p>Tiempos, pruebas y juego del club</p>
+<form id="f"><label>Contraseña del club<input id="c" type="password" autocomplete="current-password" required></label>
+<label class="r"><input type="checkbox" id="r" checked> Recordarla en este móvil</label><button>Entrar</button></form><p id="m" aria-live="polite"></p></main>
+<script>(function(){
+var W={"build":"20261222153710","sal":"X8xdua9G+e+RHJDfYEj/IA==","iter":250000,"partes":["recursos-1.json","recursos-2.json"],"meta":{"fecha":"2026-12-22T15:37:10.603Z","fechaTxt":"22/12/2026","modo":"familias","web":true,"actas":false}};
+var $=function(i){return document.getElementById(i)}, msg=function(t){$("m").textContent=t};
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(function(){ if(navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({limpia:W.build}); }).catch(function(){});
+var q=function(n){return n+"?v="+W.build};
+function bytes(u8){ var b=new Uint8Array(u8.length); b.set(u8); return b; }
+function d64(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+var recibido=0;
+function bajar(n, tipo){ return fetch(q(n)).then(function(r){ if(!r.ok) throw new Error("No se ha podido descargar "+n); return r.arrayBuffer(); }).then(function(b){ recibido+=b.byteLength; msg("Descargando… "+(recibido/1048576).toFixed(1)+" MB"); return tipo==="bin"?new Uint8Array(b):new TextDecoder().decode(b); }); }
+function abrir(clave, recordar){
+  msg("Descargando…");
+  var lista=[bajar("app.html"), bajar("datos.enc","bin")].concat(W.partes.map(function(p){ return bajar(p); }));
+  return Promise.all(lista).then(function(rs){
+    msg("Abriendo…");
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(clave), "PBKDF2", false, ["deriveKey"]).then(function(base){
+      return crypto.subtle.deriveKey({name:"PBKDF2", salt:d64(W.sal), iterations:W.iter, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+    }).then(function(k){ var d=rs[1]; return crypto.subtle.decrypt({name:"AES-GCM", iv:d.slice(0,12)}, k, d.slice(12)); })
+    .catch(function(){ throw new Error("CLAVE"); })
+    .then(function(plano){
+      var o=JSON.parse(new TextDecoder().decode(plano)), F={};
+      rs.slice(2).forEach(function(t){ var p=JSON.parse(t); for(var k in p) F[k]=p[k]; });
+      try{ if(recordar) localStorage.setItem("adssWeb.clave", clave); else localStorage.removeItem("adssWeb.clave"); }catch(e){}
+      var carga="<script>window.__OFF="+JSON.stringify({meta:W.meta, D:o.D, A:o.A, F:F}).replace(/</g,"\\u003c")+";<\/script>";
+      var html=rs[0].replace("<!--ADSS_CARGA-->", function(){ return carga; });
+      document.open(); document.write(html); document.close();
+    });
+  });
+}
+function fallo(e){ if(e&&e.message==="CLAVE"){ try{ localStorage.removeItem("adssWeb.clave"); }catch(x){} msg("Contraseña incorrecta. Pídesela a Eduardo en la comunidad «App ADSSM»."); } else msg((e&&e.message||"Error")+". Comprueba la conexión e inténtalo otra vez."); $("f").hidden=false; }
+$("f").addEventListener("submit", function(e){ e.preventDefault(); $("f").hidden=true; abrir($("c").value, $("r").checked).catch(fallo); });
+var g=null; try{ g=localStorage.getItem("adssWeb.clave"); }catch(e){}
+if(g){ $("f").hidden=true; abrir(g, true).catch(fallo); }
+})();</script></body></html>
